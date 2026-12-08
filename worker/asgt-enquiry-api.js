@@ -98,13 +98,13 @@ async function handleSubmitEnquiry(request, env, ctx) {
   if (BLOCKED_DOMAINS.has(domain))
     return json({ success: false, error: 'Please use a real work email address' }, 400);
 
-  const mxOk = await hasMxRecords(domain);
-  if (!mxOk)
-    return json({ success: false, error: 'This email domain does not accept mail. Please use your real work email.' }, 400);
-
   const ip = request.headers.get('CF-Connecting-IP') || '';
-  const tsOk = await verifyTurnstile(turnstileToken, ip, env.TURNSTILE_SECRET);
+  const [mxOk, tsOk] = await Promise.all([
+    hasMxRecords(domain),
+    verifyTurnstile(turnstileToken, ip, env.TURNSTILE_SECRET)
+  ]);
   if (!tsOk) return json({ success: false, error: 'Bot verification failed. Please try again.' }, 403);
+  if (!mxOk) return json({ success: false, error: 'This email domain does not accept mail. Please use your real work email.' }, 400);
 
   /* ---- build enquiry table ---- */
   const fields = [
