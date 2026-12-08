@@ -1084,7 +1084,9 @@
                 .then(function (data) {
                     var hasRealMx = data.Status === 0 && Array.isArray(data.Answer) &&
                         data.Answer.some(function (rec) {
-                            return rec.type === 15 && !/^\d+\s+(~?\.)$/.test(rec.data || '');
+                            return rec.type === 15 &&
+                                !/^\d+\s+(~?\.)$/.test(rec.data || '') &&
+                                !/^\d+\s+localhost\.?$/i.test(rec.data || '');
                         });
                     if (!hasRealMx) {
                         mxCheckFailed = true;
