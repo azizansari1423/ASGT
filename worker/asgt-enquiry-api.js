@@ -68,7 +68,7 @@ function json(data, status = 200) {
   });
 }
 
-async function handleSubmitEnquiry(request, env) {
+async function handleSubmitEnquiry(request, env, ctx) {
   let body;
   try { body = await request.json(); }
   catch { return json({ success: false, error: 'Invalid request' }, 400); }
@@ -150,21 +150,18 @@ async function handleSubmitEnquiry(request, env) {
 </div>
 </body></html>`;
 
-  try {
-    await Promise.all([
+  ctx.waitUntil(
+    Promise.all([
       sendBrevoEmail(env.BREVO_API_KEY, TO_EMAIL, 'New Export Enquiry - ASGT India', rfqHtml, email),
       sendBrevoEmail(env.BREVO_API_KEY, email, 'We received your enquiry — ASGT India', ackHtml)
-    ]);
-  } catch (err) {
-    console.error('Brevo error:', err.message);
-    return json({ success: false, error: 'Failed to send. Please try again or contact us via WhatsApp.' }, 500);
-  }
+    ]).catch(err => console.error('Brevo error:', err.message))
+  );
 
   return json({ success: true });
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     if (request.method === 'OPTIONS') {
       return new Response(null, {
         status: 204,
@@ -177,7 +174,7 @@ export default {
     }
     if (request.method !== 'POST') return new Response('Method Not Allowed', { status: 405 });
     const path = new URL(request.url).pathname;
-    if (path === '/api/submit-enquiry') return handleSubmitEnquiry(request, env);
+    if (path === '/api/submit-enquiry') return handleSubmitEnquiry(request, env, ctx);
     return new Response('Not Found', { status: 404 });
   }
 };
