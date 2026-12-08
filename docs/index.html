@@ -1039,7 +1039,15 @@
                     showModal();
                 })
                 .catch(function () {
-                    enquiryForm.submit();
+                    var errBox = enquiryForm.querySelector('.form-send-error');
+                    if (!errBox) {
+                        errBox = document.createElement('p');
+                        errBox.className = 'form-send-error';
+                        errBox.style.cssText = 'color:#c0392b;font-size:.9rem;margin:.75rem 0 0;';
+                        errBox.setAttribute('role', 'alert');
+                        submitBtn.parentNode.insertBefore(errBox, submitBtn.nextSibling);
+                    }
+                    errBox.innerHTML = 'Submission failed — our email service is temporarily unavailable. Please try again in a few minutes, or reach us on <a href="https://wa.me/919142515515" target="_blank" rel="noopener">WhatsApp +91 91425 15515</a>.';
                 })
                 .finally(function () {
                     if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Send Enquiry →'; }
