@@ -635,78 +635,78 @@
 <script>
 (function () {
     /* ---- hamburger ---- */
-    var btn = document.getElementById(‘hamburger’);
-    var menu = document.getElementById(‘nav-menu’);
+    var btn = document.getElementById('hamburger');
+    var menu = document.getElementById('nav-menu');
     if (btn && menu) {
-        btn.addEventListener(‘click’, function () {
-            var open = menu.classList.toggle(‘open’);
-            btn.classList.toggle(‘open’, open);
-            btn.setAttribute(‘aria-expanded’, String(open));
+        btn.addEventListener('click', function () {
+            var open = menu.classList.toggle('open');
+            btn.classList.toggle('open', open);
+            btn.setAttribute('aria-expanded', String(open));
         });
-        menu.querySelectorAll(‘a’).forEach(function (a) {
-            a.addEventListener(‘click’, function () {
-                menu.classList.remove(‘open’);
-                btn.classList.remove(‘open’);
-                btn.setAttribute(‘aria-expanded’, ‘false’);
+        menu.querySelectorAll('a').forEach(function (a) {
+            a.addEventListener('click', function () {
+                menu.classList.remove('open');
+                btn.classList.remove('open');
+                btn.setAttribute('aria-expanded', 'false');
             });
         });
-        document.addEventListener(‘click’, function (e) {
+        document.addEventListener('click', function (e) {
             if (!btn.contains(e.target) && !menu.contains(e.target)) {
-                menu.classList.remove(‘open’);
-                btn.classList.remove(‘open’);
-                btn.setAttribute(‘aria-expanded’, ‘false’);
+                menu.classList.remove('open');
+                btn.classList.remove('open');
+                btn.setAttribute('aria-expanded', 'false');
             }
         });
     }
 
     /* ---- success modal ---- */
     function showModal() {
-        var overlay = document.getElementById(‘success-overlay’);
-        var closeBtn = document.getElementById(‘success-close’);
+        var overlay = document.getElementById('success-overlay');
+        var closeBtn = document.getElementById('success-close');
         if (!overlay) return;
-        overlay.classList.add(‘show’);
-        history.replaceState(null, ‘’, window.location.pathname);
-        function closeModal() { overlay.classList.remove(‘show’); }
-        if (closeBtn) closeBtn.addEventListener(‘click’, closeModal);
-        overlay.addEventListener(‘click’, function (e) { if (e.target === overlay) closeModal(); });
-        document.addEventListener(‘keydown’, function (e) { if (e.key === ‘Escape’) closeModal(); });
+        overlay.classList.add('show');
+        history.replaceState(null, '', window.location.pathname);
+        function closeModal() { overlay.classList.remove('show'); }
+        if (closeBtn) closeBtn.addEventListener('click', closeModal);
+        overlay.addEventListener('click', function (e) { if (e.target === overlay) closeModal(); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
     }
-    if (window.location.search.indexOf(‘sent=1’) !== -1) { showModal(); }
+    if (window.location.search.indexOf('sent=1') !== -1) { showModal(); }
 
     /* ---- inline field validation ---- */
     function setError(field, msg) {
-        field.classList.add(‘field-error’);
-        var existing = field.parentNode.querySelector(‘.field-error-msg’);
+        field.classList.add('field-error');
+        var existing = field.parentNode.querySelector('.field-error-msg');
         if (!existing) {
-            var span = document.createElement(‘span’);
-            span.className = ‘field-error-msg’;
-            span.setAttribute(‘role’, ‘alert’);
+            var span = document.createElement('span');
+            span.className = 'field-error-msg';
+            span.setAttribute('role', 'alert');
             field.parentNode.appendChild(span);
         }
-        field.parentNode.querySelector(‘.field-error-msg’).textContent = msg;
+        field.parentNode.querySelector('.field-error-msg').textContent = msg;
     }
     function clearError(field) {
-        field.classList.remove(‘field-error’);
-        var msg = field.parentNode.querySelector(‘.field-error-msg’);
+        field.classList.remove('field-error');
+        var msg = field.parentNode.querySelector('.field-error-msg');
         if (msg) msg.remove();
     }
 
     function validateEnquiryForm(form) {
         var valid = true;
 
-        var nameEl    = form.querySelector(‘#p-name’);
-        var companyEl = form.querySelector(‘#p-company’);
-        var emailEl   = form.querySelector(‘#p-email’);
+        var nameEl    = form.querySelector('#p-name');
+        var companyEl = form.querySelector('#p-company');
+        var emailEl   = form.querySelector('#p-email');
 
         /* name: at least 3 chars */
         if (!nameEl.value.trim() || nameEl.value.trim().length < 3) {
-            setError(nameEl, ‘Please enter your full name (at least 3 characters).’);
+            setError(nameEl, 'Please enter your full name (at least 3 characters).');
             valid = false;
         } else { clearError(nameEl); }
 
         /* company: at least 2 chars */
         if (!companyEl.value.trim() || companyEl.value.trim().length < 2) {
-            setError(companyEl, ‘Please enter your company name.’);
+            setError(companyEl, 'Please enter your company name.');
             valid = false;
         } else { clearError(companyEl); }
 
@@ -714,7 +714,7 @@
         var emailVal = emailEl.value.trim();
         var emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailVal);
         if (!emailOk) {
-            setError(emailEl, ‘Please enter a valid email address (e.g. you@company.com).’);
+            setError(emailEl, 'Please enter a valid email address (e.g. you@company.com).');
             valid = false;
         } else { clearError(emailEl); }
 
@@ -722,25 +722,25 @@
     }
 
     /* clear errors on change */
-    var enquiryForm = document.getElementById(‘enquiry-form’);
+    var enquiryForm = document.getElementById('enquiry-form');
     if (enquiryForm) {
-        enquiryForm.querySelectorAll(‘input, select, textarea’).forEach(function (el) {
-            el.addEventListener(‘input’, function () { clearError(el); });
+        enquiryForm.querySelectorAll('input, select, textarea').forEach(function (el) {
+            el.addEventListener('input', function () { clearError(el); });
         });
 
-        enquiryForm.addEventListener(‘submit’, function (e) {
+        enquiryForm.addEventListener('submit', function (e) {
             e.preventDefault();
             if (!validateEnquiryForm(enquiryForm)) {
-                var firstErr = enquiryForm.querySelector(‘.field-error’);
+                var firstErr = enquiryForm.querySelector('.field-error');
                 if (firstErr) firstErr.focus();
                 return;
             }
-            var submitBtn = enquiryForm.querySelector(‘[type="submit"]’);
-            if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = ‘Sending…’; }
-            fetch(‘https://formsubmit.co/ajax/8a90e864f10ac8cc43c5761d37c0c237’, {
-                method: ‘POST’,
+            var submitBtn = enquiryForm.querySelector('[type="submit"]');
+            if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Sending…'; }
+            fetch('https://formsubmit.co/ajax/8a90e864f10ac8cc43c5761d37c0c237', {
+                method: 'POST',
                 body: new FormData(enquiryForm),
-                headers: { ‘Accept’: ‘application/json’ }
+                headers: { 'Accept': 'application/json' }
             })
             .then(function (r) { return r.json(); })
             .then(function () {
@@ -751,7 +751,7 @@
                 enquiryForm.submit();
             })
             .finally(function () {
-                if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = ‘Send Enquiry →’; }
+                if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Send Enquiry →'; }
             });
         });
     }
