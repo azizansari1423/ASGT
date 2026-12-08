@@ -961,9 +961,11 @@
         'wegwerfmail.de', 'mailnull.com', 'fakemail.fr'
     ];
     function isKeyboardMash(local) {
-        if (local.length < 2) return true;
+        if (local.length < 4) return true;
         if (/^(.)\1+$/.test(local)) return true;
-        if (/^(qwerty|asdf|zxcv|abcd|1234|test|user|admin|noreply|no-reply|hello|xyz|aaa|bbb|ccc|ddd)$/i.test(local)) return true;
+        if (!/[aeiou]/i.test(local)) return true;
+        if (/^(qwerty|asdf|zxcv|abcd|1234|test|user|admin|noreply|no-reply|hello|info|xyz|aaa|bbb|ccc|ddd)$/i.test(local)) return true;
+        if (/^(qwer|asd|zxc)/i.test(local)) return true;
         return false;
     }
     function checkMXRecords(domain) {
