@@ -216,8 +216,7 @@
 
         /* PROCESS */
         .process-bg { background: var(--bg); }
-        .process-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; margin-top: 56px; position: relative; }
-        .process-steps::before { content: ''; position: absolute; top: 27px; left: calc(10% + 8px); right: calc(10% + 8px); height: 2px; background: repeating-linear-gradient(90deg, var(--gold) 0, var(--gold) 8px, transparent 8px, transparent 18px); z-index: 0; }
+        .process-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px 24px; margin-top: 56px; position: relative; }
         .step { text-align: center; padding: 0 10px; position: relative; z-index: 1; }
         .step-num { width: 54px; height: 54px; border-radius: 50%; background: var(--navy); color: white; font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 900; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; border: 3px solid var(--bg); box-shadow: 0 0 0 3px var(--gold); }
         .step h4 { font-size: 14px; font-weight: 700; color: var(--navy); margin-bottom: 7px; }
@@ -334,7 +333,6 @@
             .product-visual { min-height: 280px; }
             .why-grid { grid-template-columns: 1fr 1fr; }
             .process-steps { grid-template-columns: 1fr 1fr; gap: 30px; }
-            .process-steps::before { display: none; }
             .markets-grid { grid-template-columns: 1fr 1fr; }
             .certs-grid { grid-template-columns: 1fr 1fr; }
             .enquiry-inner { grid-template-columns: 1fr; gap: 44px; }
@@ -559,34 +557,42 @@
 <section class="section process-bg" id="process" aria-labelledby="process-h">
     <div class="section-inner">
         <div class="section-label">How It Works</div>
-        <h2 class="section-title" id="process-h">From Inquiry to Delivery in 5 Steps</h2>
-        <p class="section-desc">Our end-to-end process ensures transparency, speed, and reliability at every stage of your order.</p>
+        <h2 class="section-title" id="process-h">How exporting works</h2>
+        <p class="section-desc">Six steps from your first message to cargo at your port.</p>
         <div class="process-steps" role="list">
             <div class="step" role="listitem">
                 <div class="step-num">1</div>
-                <h4>Send Enquiry</h4>
-                <p>Share quantity, grade, packing, destination port and certifications required.</p>
+                <h4>Inquiry</h4>
+                <p>Send us the product grade, quantity, packing preference and destination port through the quote form.</p>
             </div>
             <div class="step" role="listitem">
                 <div class="step-num">2</div>
-                <h4>Receive Quote</h4>
-                <p>We respond within 1 business day with pricing, availability and documentation confirmation.</p>
+                <h4>Sample</h4>
+                <p>We can send a sample so your team can test it in your own recipes before you commit to an order.</p>
             </div>
             <div class="step" role="listitem">
                 <div class="step-num">3</div>
-                <h4>Sample Approval</h4>
-                <p>Physical sample dispatched for qualified buyers. Lab COA can be arranged on request.</p>
+                <h4>Quote</h4>
+                <p>You receive a written quote covering the product, packing and shipping terms for your port.</p>
             </div>
             <div class="step" role="listitem">
                 <div class="step-num">4</div>
-                <h4>Order Confirmation</h4>
-                <p>Proforma invoice issued. Order scheduled with processing partner upon deposit.</p>
+                <h4>Packing</h4>
+                <p>The order is produced and packed to the specification agreed with you, with each batch labeled.</p>
             </div>
             <div class="step" role="listitem">
                 <div class="step-num">5</div>
-                <h4>Dispatch &amp; Docs</h4>
-                <p>Goods dispatched FOB JNPT Mumbai (sea freight) or by air on request. Full document set shared immediately on dispatch.</p>
+                <h4>Shipping documents</h4>
+                <p>We prepare the shipping documents for your shipment. Further documents and certifications are available on request.</p>
             </div>
+            <div class="step" role="listitem">
+                <div class="step-num">6</div>
+                <h4>Delivery</h4>
+                <p>The cargo is shipped to your destination port and we stay in touch until it arrives.</p>
+            </div>
+        </div>
+        <div style="margin-top:44px;text-align:center">
+            <a href="#contact" class="btn-primary" style="display:inline-block;background:var(--navy);color:white;padding:14px 32px;border-radius:8px;font-weight:700;font-size:15px;text-decoration:none;transition:background .2s" onmouseover="this.style.background='var(--navy-dark)'" onmouseout="this.style.background='var(--navy)'">Start with a quote request &rarr;</a>
         </div>
     </div>
 </section>
