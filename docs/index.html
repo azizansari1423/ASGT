@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; connect-src 'self' https://formsubmit.co; img-src 'self' data:; form-action https://formsubmit.co 'self'; base-uri 'self';">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -291,6 +292,8 @@
         .fci a { color: rgba(255,255,255,.5); text-decoration: none; transition: color .2s; }
         .fci a:hover { color: var(--gold-light); }
         .footer-bottom { display: flex; justify-content: space-between; align-items: center; padding-top: 24px; flex-wrap: wrap; gap: 10px; font-size: 12px; }
+        .footer-bottom a { color: rgba(255,255,255,.5); text-decoration: none; transition: color .2s; }
+        .footer-bottom a:hover { color: var(--gold-light); }
 
         /* SUCCESS MODAL */
         .success-overlay { display: none; position: fixed; inset: 0; background: rgba(6,15,30,.88); z-index: 9999; align-items: center; justify-content: center; padding: 20px; }
@@ -650,14 +653,14 @@
                     <div class="ec-icon">&#9993;</div>
                     <div>
                         <div class="ec-label">General Inquiries</div>
-                        <div class="ec-val"><a href="mailto:info@asglobaltrade.in">info@asglobaltrade.in</a></div>
+                        <div class="ec-val"><a href="mailto:info@asglobaltrade.in">info&#64;asglobaltrade.in</a></div>
                     </div>
                 </div>
                 <div class="ec-item">
                     <div class="ec-icon">&#128100;</div>
                     <div>
                         <div class="ec-label">Export Manager</div>
-                        <div class="ec-val"><a href="mailto:rahil@asglobaltrade.in">rahil@asglobaltrade.in</a></div>
+                        <div class="ec-val"><a href="mailto:rahil@asglobaltrade.in">rahil&#64;asglobaltrade.in</a></div>
                     </div>
                 </div>
                 <div class="ec-item">
@@ -826,15 +829,15 @@
             </div>
             <div class="fcol">
                 <h4>Contact</h4>
-                <div class="fci"><span class="fci-i">&#9993;</span><a href="mailto:info@asglobaltrade.in">info@asglobaltrade.in</a></div>
-                <div class="fci"><span class="fci-i">&#128100;</span><a href="mailto:rahil@asglobaltrade.in">rahil@asglobaltrade.in</a></div>
+                <div class="fci"><span class="fci-i">&#9993;</span><a href="mailto:info@asglobaltrade.in">info&#64;asglobaltrade.in</a></div>
+                <div class="fci"><span class="fci-i">&#128100;</span><a href="mailto:rahil@asglobaltrade.in">rahil&#64;asglobaltrade.in</a></div>
                 <div class="fci"><span class="fci-i">&#128242;</span><a href="https://wa.me/919142515515" target="_blank" rel="noopener noreferrer">+91 91425 15515</a></div>
                 <div class="fci"><span class="fci-i">&#128205;</span><span>Ahmednagar, Maharashtra, India</span></div>
             </div>
         </div>
         <div class="footer-bottom">
             <span>&copy; 2026 ASGT India (Advanced Supply &middot; Global Transit). All rights reserved.</span>
-            <span><a href="/privacy-policy/" style="color:rgba(255,255,255,.5);text-decoration:none;" onmouseover="this.style.color='#e8c474'" onmouseout="this.style.color='rgba(255,255,255,.5)'">Privacy Policy</a> &nbsp;&middot;&nbsp; Dehydrated Onion Powder Exporter &nbsp;&middot;&nbsp; Maharashtra, India</span>
+            <span><a href="/privacy-policy/">Privacy Policy</a> &nbsp;&middot;&nbsp; Dehydrated Onion Powder Exporter &nbsp;&middot;&nbsp; Maharashtra, India</span>
         </div>
     </div>
 </footer>
@@ -847,7 +850,7 @@
         <div class="success-divider"></div>
         <p class="success-alt">Need faster assistance? Contact us directly:<br>
             <a href="https://wa.me/919142515515" target="_blank" rel="noopener">&#128242; WhatsApp +91 91425 15515</a> &nbsp;&middot;&nbsp;
-            <a href="mailto:info@asglobaltrade.in">&#9993; info@asglobaltrade.in</a>
+            <a href="mailto:info@asglobaltrade.in">&#9993; info&#64;asglobaltrade.in</a>
         </p>
         <button class="success-btn" id="success-close">Back to Website</button>
     </div>
