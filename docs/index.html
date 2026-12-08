@@ -964,6 +964,8 @@
     var waitingForToken = false;
     var prewarmed = false;
     var submitBtn = null;
+    var mxCheckPending = false;  /* true while DNS lookup is in-flight */
+    var mxCheckFailed  = false;  /* true if last MX result was invalid */
 
     var enquiryForm = document.getElementById('enquiry-form');
     if (enquiryForm) {
@@ -1051,7 +1053,10 @@
         }
 
         enquiryForm.querySelectorAll('input, textarea').forEach(function (el) {
-            el.addEventListener('input', function () { clearError(el); });
+            el.addEventListener('input', function () {
+                clearError(el);
+                if (el === emailEl) { mxCheckFailed = false; mxCheckPending = false; }
+            });
         });
 
         /* Validate email as soon as the user leaves the field */
@@ -1069,7 +1074,9 @@
                     return;
                 }
                 clearError(emailEl);
-                /* Live MX check — same logic as the Worker */
+                mxCheckFailed = false;
+                mxCheckPending = true;
+                /* Live MX check — same logic as the Worker, runs in browser */
                 fetch('https://cloudflare-dns.com/dns-query?name=' + encodeURIComponent(domain) + '&type=MX', {
                     headers: { 'Accept': 'application/dns-json' }
                 })
@@ -1080,10 +1087,12 @@
                             return rec.type === 15 && !/^\d+\s+(~?\.)$/.test(rec.data || '');
                         });
                     if (!hasRealMx) {
+                        mxCheckFailed = true;
                         setError(emailEl, 'This email domain doesn\'t accept mail. Please use your real work email.');
                     }
                 })
-                .catch(function () { /* fail open — network error, let Worker decide */ });
+                .catch(function () { /* fail open — network error, let Worker decide */ })
+                .finally(function () { mxCheckPending = false; });
             });
         }
 
@@ -1101,6 +1110,25 @@
                 if (BLOCKED_DOMAINS.indexOf(domain) !== -1) {
                     setError(emailEl, 'Please use a real email address.');
                     emailEl.focus();
+                    return;
+                }
+                /* MX already failed — block submit without hitting the API */
+                if (mxCheckFailed) {
+                    setError(emailEl, 'This email domain doesn\'t accept mail. Please use your real work email.');
+                    emailEl.focus();
+                    return;
+                }
+                /* MX check still in-flight — wait for it, then re-trigger submit */
+                if (mxCheckPending) {
+                    submitBtn = enquiryForm.querySelector('[type=”submit”]');
+                    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Checking…'; }
+                    var checkInterval = setInterval(function () {
+                        if (!mxCheckPending) {
+                            clearInterval(checkInterval);
+                            if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Send Enquiry →'; }
+                            enquiryForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+                        }
+                    }, 50);
                     return;
                 }
             }
