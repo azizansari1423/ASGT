@@ -881,6 +881,30 @@
                     }, 50);
                     return;
                 }
+                var cachedMx = mxCache.get(domain);
+                if (!cachedMx || (Date.now() - cachedMx.ts >= MX_TTL)) {
+                    submitBtn = enquiryForm.querySelector('[type=”submit”]');
+                    if (submitBtn) {
+                        submitBtn.disabled = true;
+                        submitBtn.innerHTML = '<span class=”btn-spinner”></span>Checking&hellip;';
+                        submitBtn.style.cursor = 'wait';
+                    }
+                    checkMx(domain, function (ok) {
+                        if (submitBtn) {
+                            submitBtn.disabled = false;
+                            submitBtn.innerHTML = 'Send Enquiry &#8594;';
+                            submitBtn.style.cursor = '';
+                        }
+                        if (!ok) {
+                            mxCheckFailed = true;
+                            setError(emailEl, 'This email domain doesn\'t accept mail. Please use your real work email.');
+                            emailEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); emailEl.focus();
+                        } else {
+                            enquiryForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+                        }
+                    });
+                    return;
+                }
             }
             submitBtn = enquiryForm.querySelector('[type=”submit”]');
             if (submitBtn) {
