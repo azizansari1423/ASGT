@@ -400,8 +400,8 @@
 <section class="hero" aria-label="Hero - ASGT India Export Trading">
     <div class="hero-wrap">
         <div class="hero-left">
-            <span class="hero-badge">&#127998; Maharashtra, India &nbsp;&middot;&nbsp; Export Trading Company</span>
-            <h1>Premium Dehydrated<em>Onion Powder</em></h1>
+            <span class="hero-badge">&#127470;&#127475; Maharashtra, India &nbsp;&middot;&nbsp; Export Trading Company</span>
+            <h1>Premium Dehydrated <em>Onion Powder</em></h1>
             <p class="hero-sub">Sourced from India&rsquo;s Nashik&ndash;Lasalgaon belt - the world&rsquo;s largest onion-growing region. Quality-verified, fully documented, and shipped FOB Mumbai to buyers worldwide.</p>
             <div class="hero-actions">
                 <a href="#contact" class="btn-gold">Request a Quote &#8594;</a>
@@ -451,7 +451,7 @@
                     <span class="badge">&#127979; Udyam MSME</span>
                     <span class="badge">&#128302; NABL Testing Available</span>
                     <span class="badge">&#127760; FOB Mumbai</span>
-                    <span class="badge">&#128196; Chamber of Commerce CoO</span>
+                    <span class="badge">&#127470;&#127475; India Origin</span>
                 </div>
             </div>
             <div class="about-stats">
@@ -634,9 +634,9 @@
         <div class="certs-grid">
             <div class="cert-card"><span class="cert-icon">&#128196;</span><h5>Certificate of Analysis</h5><p>Batch-specific lab parameters</p><span class="pill-req">On Request</span></div>
             <div class="cert-card"><span class="cert-icon">&#128302;</span><h5>Lab Test Report</h5><p>Third-party testing on request</p><span class="pill-req">On Request</span></div>
-            <div class="cert-card"><span class="cert-icon">&#127979;</span><h5>Certificate of Origin</h5><p>Issued by Chamber of Commerce</p><span class="pill-req">On Request</span></div>
+            <div class="cert-card"><span class="cert-icon">&#127470;&#127475;</span><h5>Made in India</h5><p>Maharashtra origin, registered exporter</p><span class="pill-avail">Verified</span></div>
             <div class="cert-card"><span class="cert-icon">&#127807;</span><h5>Phytosanitary Certificate</h5><p>Plant health compliance</p><span class="pill-req">On Request</span></div>
-            <div class="cert-card"><span class="cert-icon">&#127829;</span><h5>FSSAI License</h5><p>India food safety compliance</p><span class="pill-req">On Request</span></div>
+            <div class="cert-card"><span class="cert-icon">&#128737;</span><h5>FSSAI License</h5><p>India food safety compliance</p><span class="pill-req">On Request</span></div>
             <div class="cert-card"><span class="cert-icon">&#9733;</span><h5>Halal Certificate</h5><p>Muslim-majority market buyers</p><span class="pill-req">On Request</span></div>
             <div class="cert-card"><span class="cert-icon">&#9888;</span><h5>Allergen Declaration</h5><p>Product allergen statement</p><span class="pill-req">On Request</span></div>
             <div class="cert-card"><span class="cert-icon">&#128270;</span><h5>Pesticide / Heavy Metals</h5><p>Residue and contaminant report</p><span class="pill-req">On Request</span></div>
@@ -1001,7 +1001,7 @@
             .catch(function (err) {
                 var msg = (err && err.message) || 'Submission failed';
                 if (msg.toLowerCase().indexOf('email') !== -1) {
-                    if (emailEl) { setError(emailEl, msg); emailEl.focus(); }
+                    if (emailEl) { setError(emailEl, msg); emailEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); emailEl.focus(); }
                 } else {
                     var errBox = getOrCreateErrBox();
                     if (errBox) {
@@ -1082,17 +1082,17 @@
             if (honey && honey.value.trim()) return;
             if (!validateEnquiryForm(enquiryForm)) {
                 var firstErr = enquiryForm.querySelector('.field-error');
-                if (firstErr) { firstErr.focus(); }
+                if (firstErr) { firstErr.scrollIntoView({ behavior: 'smooth', block: 'center' }); firstErr.focus(); }
                 return;
             }
             if (emailEl) {
                 var domain = (emailEl.value.trim().split('@')[1] || '').toLowerCase();
                 if (BLOCKED_DOMAINS.indexOf(domain) !== -1) {
-                    setError(emailEl, 'Please use a real email address.'); emailEl.focus(); return;
+                    setError(emailEl, 'Please use a real email address.'); emailEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); emailEl.focus(); return;
                 }
                 if (mxCheckFailed) {
                     setError(emailEl, 'This email domain doesn\'t accept mail. Please use your real work email.');
-                    emailEl.focus(); return;
+                    emailEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); emailEl.focus(); return;
                 }
                 if (mxCheckPending) {
                     submitBtn = enquiryForm.querySelector('[type=”submit”]');

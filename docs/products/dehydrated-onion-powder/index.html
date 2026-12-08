@@ -768,7 +768,7 @@
             .catch(function (err) {
                 var msg = (err && err.message) || 'Submission failed';
                 if (msg.toLowerCase().indexOf('email') !== -1) {
-                    if (emailEl) { setError(emailEl, msg); emailEl.focus(); }
+                    if (emailEl) { setError(emailEl, msg); emailEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); emailEl.focus(); }
                 } else {
                     var errBox = getOrCreateErrBox();
                     if (errBox) {
@@ -849,17 +849,17 @@
             if (honey && honey.value.trim()) return;
             if (!validateEnquiryForm(enquiryForm)) {
                 var firstErr = enquiryForm.querySelector('.field-error');
-                if (firstErr) { firstErr.focus(); }
+                if (firstErr) { firstErr.scrollIntoView({ behavior: 'smooth', block: 'center' }); firstErr.focus(); }
                 return;
             }
             if (emailEl) {
                 var domain = (emailEl.value.trim().split('@')[1] || '').toLowerCase();
                 if (BLOCKED_DOMAINS.indexOf(domain) !== -1) {
-                    setError(emailEl, 'Please use a real email address.'); emailEl.focus(); return;
+                    setError(emailEl, 'Please use a real email address.'); emailEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); emailEl.focus(); return;
                 }
                 if (mxCheckFailed) {
                     setError(emailEl, 'This email domain doesn\'t accept mail. Please use your real work email.');
-                    emailEl.focus(); return;
+                    emailEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); emailEl.focus(); return;
                 }
                 if (mxCheckPending) {
                     submitBtn = enquiryForm.querySelector('[type=”submit”]');
