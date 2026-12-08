@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; connect-src 'self' https://formsubmit.co https://challenges.cloudflare.com; img-src 'self' data:; form-action https://formsubmit.co 'self'; base-uri 'self';">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; connect-src 'self' https://formsubmit.co https://challenges.cloudflare.com https://cloudflare-dns.com; img-src 'self' data:; form-action https://formsubmit.co 'self'; base-uri 'self';">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -955,6 +955,35 @@
         return valid;
     }
 
+    /* ---- spam / email quality protection ---- */
+    var pageLoadTime = Date.now();
+    var BLOCKED_DOMAINS = [
+        'abc.com', 'test.com', 'example.com', 'mailinator.com', 'tempmail.com',
+        'yopmail.com', '10minutemail.com', 'guerrillamail.com', 'trashmail.com',
+        'throwam.com', 'sharklasers.com', 'grr.la', 'spam4.me', 'fake.com',
+        'dispostable.com', 'maildrop.cc', 'spamgourmet.com', 'trashmail.me',
+        'wegwerfmail.de', 'mailnull.com', 'fakemail.fr'
+    ];
+    function isKeyboardMash(local) {
+        if (local.length < 2) return true;
+        if (/^(.)\1+$/.test(local)) return true;
+        if (/^(qwerty|asdf|zxcv|abcd|1234|test|user|admin|noreply|no-reply|hello|xyz|aaa|bbb|ccc|ddd)$/i.test(local)) return true;
+        return false;
+    }
+    function checkMXRecords(domain) {
+        return fetch(
+            'https://cloudflare-dns.com/dns-query?name=' + encodeURIComponent(domain) + '&type=MX',
+            { headers: { 'Accept': 'application/dns-json' } }
+        )
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+            if (data.Status !== 0) return false;
+            if (!data.Answer || !data.Answer.length) return false;
+            return data.Answer.some(function (a) { return a.type === 15; });
+        })
+        .catch(function () { return true; });
+    }
+
     /* clear errors on change */
     var enquiryForm = document.getElementById('enquiry-form');
     if (enquiryForm) {
@@ -964,28 +993,57 @@
 
         enquiryForm.addEventListener('submit', function (e) {
             e.preventDefault();
+
+            var honey = enquiryForm.querySelector('[name="_honey"]');
+            if (honey && honey.value.trim()) return;
+
+            if (Date.now() - pageLoadTime < 3000) return;
+
             if (!validateEnquiryForm(enquiryForm)) {
                 var firstErr = enquiryForm.querySelector('.field-error');
                 if (firstErr) firstErr.focus();
                 return;
             }
+
+            var emailEl = enquiryForm.querySelector('[name="email"]');
+            var emailVal = emailEl.value.trim();
+            var atParts = emailVal.split('@');
+            var localPart = (atParts[0] || '').toLowerCase();
+            var domain = (atParts[1] || '').toLowerCase();
+
+            if (BLOCKED_DOMAINS.indexOf(domain) !== -1 || isKeyboardMash(localPart)) {
+                setError(emailEl, 'Please use a real work email address.');
+                emailEl.focus();
+                return;
+            }
+
             var submitBtn = enquiryForm.querySelector('[type="submit"]');
-            if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Sending…'; }
-            fetch('https://formsubmit.co/ajax/8a90e864f10ac8cc43c5761d37c0c237', {
-                method: 'POST',
-                body: new FormData(enquiryForm),
-                headers: { 'Accept': 'application/json' }
-            })
-            .then(function (r) { return r.json(); })
-            .then(function () {
-                enquiryForm.reset();
-                showModal();
-            })
-            .catch(function () {
-                enquiryForm.submit();
-            })
-            .finally(function () {
-                if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Send Enquiry →'; }
+            if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Verifying...'; }
+
+            checkMXRecords(domain).then(function (valid) {
+                if (!valid) {
+                    setError(emailEl, 'This email domain cannot receive emails. Please enter a valid work email.');
+                    emailEl.focus();
+                    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Send Enquiry →'; }
+                    return;
+                }
+                if (submitBtn) { submitBtn.textContent = 'Sending…'; }
+                fetch('https://formsubmit.co/ajax/8a90e864f10ac8cc43c5761d37c0c237', {
+                    method: 'POST',
+                    body: new FormData(enquiryForm),
+                    headers: { 'Accept': 'application/json' }
+                })
+                .then(function (r) { return r.json(); })
+                .then(function () {
+                    enquiryForm.reset();
+                    showModal();
+                })
+                .catch(function () {
+                    enquiryForm.submit();
+                })
+                .finally(function () {
+                    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Send Enquiry →'; }
+                });
             });
         });
     }
