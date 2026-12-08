@@ -839,18 +839,15 @@
                 }
             }
             submitBtn = enquiryForm.querySelector('[type=”submit”]');
-            if (submitBtn) { submitBtn.disabled = true; }
+            if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Sending…'; }
 
             if (tsToken) {
-                if (submitBtn) { submitBtn.textContent = 'Sending…'; }
                 var t = tsToken; tsToken = null;
                 doSubmit(t);
             } else if (tsWidgetId !== null && window.turnstile) {
-                if (submitBtn) { submitBtn.textContent = 'Verifying…'; }
                 waitingForToken = true;
                 if (!prewarmed) { prewarmed = true; turnstile.execute(tsWidgetId); }
             } else {
-                if (submitBtn) { submitBtn.textContent = 'Sending…'; }
                 doSubmit('');
             }
         });
