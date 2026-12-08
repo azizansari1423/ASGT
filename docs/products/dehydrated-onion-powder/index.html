@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; connect-src 'self' https://formsubmit.co https://challenges.cloudflare.com https://cloudflare-dns.com; img-src 'self' data:; form-action https://formsubmit.co 'self'; base-uri 'self';">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; connect-src 'self' https://api.web3forms.com https://challenges.cloudflare.com https://cloudflare-dns.com; img-src 'self' data:; form-action 'self'; base-uri 'self';">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -468,10 +468,7 @@
         <div class="enquiry-form-box">
             <h3>Send Your Enquiry</h3>
             <p>We respond within 1 business day.</p>
-            <form id="enquiry-form" action="https://formsubmit.co/8a90e864f10ac8cc43c5761d37c0c237" method="POST" novalidate>
-                <input type="hidden" name="_subject" value="Product Enquiry - Dehydrated Onion Powder - ASGT India">
-                <input type="hidden" name="_next" value="https://asglobaltrade.in/products/dehydrated-onion-powder/?sent=1">
-                <input type="hidden" name="_captcha" value="true">
+            <form id="enquiry-form" action="#" method="POST" novalidate>
                 <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off" aria-hidden="true">
                 <div class="form-row">
                     <div class="fg">
@@ -794,13 +791,17 @@
                     return;
                 }
                 if (submitBtn) { submitBtn.textContent = 'Sending…'; }
-                fetch('https://formsubmit.co/ajax/8a90e864f10ac8cc43c5761d37c0c237', {
+                var fd = new FormData(enquiryForm);
+                var payload = { access_key: 'c8766ee9-59f9-4086-b0e4-492aeff3347b', subject: 'New Export Enquiry - ASGT India', replyto: emailVal };
+                fd.forEach(function (v, k) { if (k !== '_honey') { payload[k] = v; } });
+                fetch('https://api.web3forms.com/submit', {
                     method: 'POST',
-                    body: new FormData(enquiryForm),
-                    headers: { 'Accept': 'application/json' }
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify(payload)
                 })
                 .then(function (r) { return r.json(); })
-                .then(function () {
+                .then(function (data) {
+                    if (!data.success) throw new Error('rejected');
                     enquiryForm.reset();
                     showModal();
                 })
