@@ -68,6 +68,19 @@ function json(data, status = 200) {
   });
 }
 
+async function hasMxRecords(domain) {
+  try {
+    const r = await fetch(
+      `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(domain)}&type=MX`,
+      { headers: { 'Accept': 'application/dns-json' } }
+    );
+    const data = await r.json();
+    return data.Status === 0 && Array.isArray(data.Answer) && data.Answer.length > 0;
+  } catch {
+    return true; // fail open if DNS lookup errors
+  }
+}
+
 async function handleSubmitEnquiry(request, env, ctx) {
   let body;
   try { body = await request.json(); }
@@ -84,6 +97,10 @@ async function handleSubmitEnquiry(request, env, ctx) {
   const domain = email.split('@')[1].toLowerCase();
   if (BLOCKED_DOMAINS.has(domain))
     return json({ success: false, error: 'Please use a real work email address' }, 400);
+
+  const mxOk = await hasMxRecords(domain);
+  if (!mxOk)
+    return json({ success: false, error: 'This email domain does not accept mail. Please use your real work email.' }, 400);
 
   const ip = request.headers.get('CF-Connecting-IP') || '';
   const tsOk = await verifyTurnstile(turnstileToken, ip, env.TURNSTILE_SECRET);

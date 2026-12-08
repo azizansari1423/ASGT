@@ -960,6 +960,9 @@
         'trashmail.me', 'wegwerfmail.de', 'mailnull.com', 'fakemail.fr'
     ];
     var tsWidgetId = null;
+    var tsToken = null;       /* pre-warmed Turnstile token */
+    var waitingForToken = false;
+    var prewarmed = false;
     var submitBtn = null;
 
     var enquiryForm = document.getElementById('enquiry-form');
@@ -970,18 +973,35 @@
             if (!document.getElementById('cf-turnstile')) return;
             tsWidgetId = turnstile.render('#cf-turnstile', {
                 sitekey: '0x4AAAAAAGmR--E1I0jrBIQr',
-                callback: function (token) { doSubmit(token); },
+                callback: function (token) {
+                    tsToken = token;
+                    if (waitingForToken) {
+                        waitingForToken = false;
+                        var t = tsToken; tsToken = null;
+                        doSubmit(t);
+                    }
+                },
                 'error-callback': function () {
+                    tsToken = null; prewarmed = false; waitingForToken = false;
                     var errBox = getOrCreateErrBox();
                     if (errBox) errBox.textContent = 'Bot verification failed. Please refresh and try again.';
                     if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Send Enquiry →'; }
                 },
                 'expired-callback': function () {
+                    tsToken = null; prewarmed = false;
                     if (tsWidgetId !== null && window.turnstile) { turnstile.reset(tsWidgetId); }
                 },
                 execution: 'execute'
             });
         };
+
+        /* Pre-warm Turnstile on first keystroke so token is ready by submit time */
+        enquiryForm.addEventListener('input', function () {
+            if (!prewarmed && tsWidgetId !== null && window.turnstile) {
+                prewarmed = true;
+                turnstile.execute(tsWidgetId);
+            }
+        }, true);
 
         function getOrCreateErrBox() {
             if (!submitBtn) return null;
@@ -1013,13 +1033,19 @@
                 showModal();
             })
             .catch(function (err) {
-                var errBox = getOrCreateErrBox();
-                if (errBox) {
-                    errBox.innerHTML = ((err && err.message) || 'Submission failed') + '. Please try again or reach us on <a href=”https://wa.me/919142515515” target=”_blank” rel=”noopener”>WhatsApp +91 91425 15515</a>.';
+                var msg = (err && err.message) || 'Submission failed';
+                if (msg.indexOf('email') !== -1 || msg.indexOf('Email') !== -1) {
+                    if (emailEl) { setError(emailEl, msg); emailEl.focus(); }
+                } else {
+                    var errBox = getOrCreateErrBox();
+                    if (errBox) {
+                        errBox.innerHTML = msg + '. Please try again or reach us on <a href=”https://wa.me/919142515515” target=”_blank” rel=”noopener”>WhatsApp +91 91425 15515</a>.';
+                    }
                 }
             })
             .finally(function () {
                 if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Send Enquiry →'; }
+                tsToken = null; prewarmed = false; waitingForToken = false;
                 if (tsWidgetId !== null && window.turnstile) { turnstile.reset(tsWidgetId); }
             });
         }
@@ -1046,10 +1072,20 @@
                 }
             }
             submitBtn = enquiryForm.querySelector('[type=”submit”]');
-            if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Verifying…'; }
-            if (tsWidgetId !== null && window.turnstile) {
-                turnstile.execute(tsWidgetId);
+            if (submitBtn) { submitBtn.disabled = true; }
+
+            if (tsToken) {
+                /* Token already ready from pre-warm — submit instantly */
+                if (submitBtn) { submitBtn.textContent = 'Sending…'; }
+                var t = tsToken; tsToken = null;
+                doSubmit(t);
+            } else if (tsWidgetId !== null && window.turnstile) {
+                /* Trigger Turnstile now and wait for callback */
+                if (submitBtn) { submitBtn.textContent = 'Verifying…'; }
+                waitingForToken = true;
+                if (!prewarmed) { prewarmed = true; turnstile.execute(tsWidgetId); }
             } else {
+                if (submitBtn) { submitBtn.textContent = 'Sending…'; }
                 doSubmit('');
             }
         });
