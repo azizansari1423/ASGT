@@ -953,7 +953,6 @@
     }
 
     /* ---- form submission ---- */
-    var pageLoadTime = Date.now();
     var BLOCKED_DOMAINS = [
         'mailinator.com', 'tempmail.com', 'yopmail.com', '10minutemail.com',
         'guerrillamail.com', 'trashmail.com', 'throwam.com', 'sharklasers.com',
@@ -1033,7 +1032,6 @@
             e.preventDefault();
             var honey = enquiryForm.querySelector('[name=”_honey”]');
             if (honey && honey.value.trim()) return;
-            if (Date.now() - pageLoadTime < 3000) return;
             if (!validateEnquiryForm(enquiryForm)) {
                 var firstErr = enquiryForm.querySelector('.field-error');
                 if (firstErr) { firstErr.focus(); }
