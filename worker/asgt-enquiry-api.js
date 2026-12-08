@@ -75,7 +75,9 @@ async function hasMxRecords(domain) {
       { headers: { 'Accept': 'application/dns-json' } }
     );
     const data = await r.json();
-    return data.Status === 0 && Array.isArray(data.Answer) && data.Answer.length > 0;
+    if (data.Status !== 0 || !Array.isArray(data.Answer)) return false;
+    // Exclude null MX records (RFC 7505): exchange is "." or "~." — means domain rejects all mail
+    return data.Answer.some(rec => rec.type === 15 && !/^\d+\s+(~?\.)$/.test(rec.data || ''));
   } catch {
     return true; // fail open if DNS lookup errors
   }
