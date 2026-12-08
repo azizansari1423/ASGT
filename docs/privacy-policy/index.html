@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; connect-src 'self' https://api.web3forms.com https://challenges.cloudflare.com https://cloudflare-dns.com; img-src 'self' data:; form-action 'self'; base-uri 'self';">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; form-action 'self'; base-uri 'self';">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -13,6 +13,18 @@
     <meta name="robots" content="index, follow">
     <meta name="author" content="ASGT India">
     <link rel="canonical" href="https://asglobaltrade.in/privacy-policy/">
+
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://asglobaltrade.in/privacy-policy/">
+    <meta property="og:site_name" content="ASGT India">
+    <meta property="og:title" content="Privacy Policy | ASGT India">
+    <meta property="og:description" content="Privacy Policy for ASGT India - how we collect, use, and protect your personal information when you contact us or submit an enquiry.">
+    <meta property="og:image" content="https://asglobaltrade.in/og-image.png">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Privacy Policy | ASGT India">
+    <meta name="twitter:description" content="Privacy Policy for ASGT India - how we collect, use, and protect your personal information when you contact us or submit an enquiry.">
+    <meta name="twitter:image" content="https://asglobaltrade.in/og-image.png">
 
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
@@ -197,8 +209,8 @@
 
     <div class="policy-section">
         <h2>4. Form Submission Service</h2>
-        <p>Our website enquiry forms are processed by <strong>Web3Forms</strong> (web3forms.com), a third-party email delivery service. When you submit a form, your data passes through Web3Forms&rsquo;s servers to deliver it to our inbox. Web3Forms does not store your submission data after delivery.</p>
-        <p>Please review <a href="https://web3forms.com/privacy" target="_blank" rel="noopener noreferrer">Web3Forms&rsquo; Privacy Policy</a> for details of their data handling.</p>
+        <p>Our website enquiry forms are processed by a <strong>Cloudflare Worker</strong> (serverless backend hosted on Cloudflare&rsquo;s infrastructure). When you submit a form, your data is validated server-side and forwarded to our inbox via <strong>Brevo</strong> (brevo.com), a transactional email service. Cloudflare and Brevo act as data processors on our behalf.</p>
+        <p>Please review <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Cloudflare&rsquo;s Privacy Policy</a> and <a href="https://www.brevo.com/legal/privacypolicy/" target="_blank" rel="noopener noreferrer">Brevo&rsquo;s Privacy Policy</a> for details of their data handling. Your submission data is used only to deliver the email and is not retained by these processors beyond delivery.</p>
     </div>
 
     <div class="policy-section">

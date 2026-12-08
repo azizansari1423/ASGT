@@ -1054,6 +1054,24 @@
             el.addEventListener('input', function () { clearError(el); });
         });
 
+        /* Validate email as soon as the user leaves the field */
+        if (emailEl) {
+            emailEl.addEventListener('blur', function () {
+                var val = emailEl.value.trim();
+                if (!val) return;
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val)) {
+                    setError(emailEl, 'Please enter a valid email address (e.g. you@company.com).');
+                } else {
+                    var domain = (val.split('@')[1] || '').toLowerCase();
+                    if (BLOCKED_DOMAINS.indexOf(domain) !== -1) {
+                        setError(emailEl, 'Please use a real email address.');
+                    } else {
+                        clearError(emailEl);
+                    }
+                }
+            });
+        }
+
         enquiryForm.addEventListener('submit', function (e) {
             e.preventDefault();
             var honey = enquiryForm.querySelector('[name=”_honey”]');
