@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; connect-src 'self' https://challenges.cloudflare.com https://cloudflare-dns.com; img-src 'self' data:; form-action 'self'; base-uri 'self';">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; connect-src 'self' https://dns.google; img-src 'self' data:; form-action 'self'; base-uri 'self';">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -259,6 +259,8 @@
         .success-btn { display: inline-block; background: var(--navy); color: white; font-weight: 700; font-size: 15px; padding: 14px 36px; border-radius: 8px; border: none; cursor: pointer; font-family: inherit; transition: background .2s; }
         .success-btn:hover { background: var(--navy-dark); }
         @media (max-width: 600px) { .success-card { padding: 36px 24px; } .success-check { width: 60px; height: 60px; font-size: 26px; } }
+    @keyframes btn-spin { to { transform: rotate(360deg); } }
+    .btn-spinner { display:inline-block; width:14px; height:14px; border:2px solid rgba(255,255,255,.4); border-top-color:#fff; border-radius:50%; animation:btn-spin .7s linear infinite; vertical-align:middle; margin-right:7px; }
     </style>
 </head>
 <body>
@@ -484,7 +486,6 @@
                     <div class="fg">
                         <label for="p-email">Email Address *</label>
                         <input type="email" id="p-email" name="email" required placeholder="you@company.com" autocomplete="email">
-                        <div id="cf-turnstile" style="display:none" aria-hidden="true"></div>
                     </div>
                     <div class="fg">
                         <label for="p-country">Country</label>
@@ -726,51 +727,15 @@
         'grr.la', 'spam4.me', 'dispostable.com', 'maildrop.cc', 'spamgourmet.com',
         'trashmail.me', 'wegwerfmail.de', 'mailnull.com', 'fakemail.fr'
     ];
-    var tsWidgetId = null;
-    var tsToken = null;
-    var waitingForToken = false;
-    var prewarmed = false;
-    var submitBtn = null;
+    var mxCache        = new Map();
+    var MX_TTL         = 5 * 60 * 1000;
     var mxCheckPending = false;
     var mxCheckFailed  = false;
+    var submitBtn      = null;
 
     var enquiryForm = document.getElementById('enquiry-form');
     if (enquiryForm) {
         var emailEl = enquiryForm.querySelector('[name=”email”]');
-
-        window.initTurnstile = function () {
-            if (!document.getElementById('cf-turnstile')) return;
-            tsWidgetId = turnstile.render('#cf-turnstile', {
-                sitekey: '0x4AAAAAAGmR--E1I0jrBIQr',
-                callback: function (token) {
-                    tsToken = token;
-                    if (waitingForToken) {
-                        waitingForToken = false;
-                        var t = tsToken; tsToken = null;
-                        doSubmit(t);
-                    }
-                },
-                'error-callback': function () {
-                    tsToken = null; prewarmed = false; waitingForToken = false;
-                    var errBox = getOrCreateErrBox();
-                    if (errBox) errBox.textContent = 'Bot verification failed. Please refresh and try again.';
-                    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Send Enquiry →'; }
-                },
-                'expired-callback': function () {
-                    tsToken = null; prewarmed = false;
-                    if (tsWidgetId !== null && window.turnstile) { turnstile.reset(tsWidgetId); }
-                },
-                execution: 'execute'
-            });
-        };
-
-        /* Pre-warm Turnstile on first keystroke so token is ready by submit time */
-        enquiryForm.addEventListener('input', function () {
-            if (!prewarmed && tsWidgetId !== null && window.turnstile) {
-                prewarmed = true;
-                turnstile.execute(tsWidgetId);
-            }
-        }, true);
 
         function getOrCreateErrBox() {
             if (!submitBtn) return null;
@@ -785,11 +750,10 @@
             return errBox;
         }
 
-        function doSubmit(turnstileToken) {
-            if (submitBtn) { submitBtn.textContent = 'Sending…'; }
+        function doSubmit() {
             var fd = new FormData(enquiryForm);
-            var payload = { turnstileToken: turnstileToken };
-            fd.forEach(function (v, k) { if (k !== '_honey') { payload[k] = v; } });
+            var payload = {};
+            fd.forEach(function (v, k) { if (k !== '_honey') payload[k] = v; });
             fetch('/api/submit-enquiry', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -803,7 +767,7 @@
             })
             .catch(function (err) {
                 var msg = (err && err.message) || 'Submission failed';
-                if (msg.indexOf('email') !== -1 || msg.indexOf('Email') !== -1) {
+                if (msg.toLowerCase().indexOf('email') !== -1) {
                     if (emailEl) { setError(emailEl, msg); emailEl.focus(); }
                 } else {
                     var errBox = getOrCreateErrBox();
@@ -813,10 +777,40 @@
                 }
             })
             .finally(function () {
-                if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Send Enquiry →'; }
-                tsToken = null; prewarmed = false; waitingForToken = false;
-                if (tsWidgetId !== null && window.turnstile) { turnstile.reset(tsWidgetId); }
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = 'Send Enquiry &#8594;';
+                    submitBtn.style.cursor = '';
+                }
+                mxCheckFailed = false; mxCheckPending = false;
             });
+        }
+
+        function checkMx(domain, onDone) {
+            var cached = mxCache.get(domain);
+            if (cached && (Date.now() - cached.ts < MX_TTL)) { onDone(cached.ok); return; }
+            mxCheckPending = true;
+            var ctrl = new AbortController();
+            var timer = setTimeout(function () { ctrl.abort(); }, 2500);
+            fetch('https://dns.google/resolve?name=' + encodeURIComponent(domain) + '&type=MX', {
+                signal: ctrl.signal
+            })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                var ok = data.Status === 0 && Array.isArray(data.Answer) &&
+                    data.Answer.some(function (rec) {
+                        return rec.type === 15 &&
+                            !/^\d+\s+(~?\.)$/.test(rec.data || '') &&
+                            !/^\d+\s+localhost\.?$/i.test(rec.data || '');
+                    });
+                mxCache.set(domain, { ok: ok, ts: Date.now() });
+                onDone(ok);
+            })
+            .catch(function () {
+                mxCache.set(domain, { ok: true, ts: Date.now() });
+                onDone(true);
+            })
+            .finally(function () { clearTimeout(timer); mxCheckPending = false; });
         }
 
         enquiryForm.querySelectorAll('input, select, textarea').forEach(function (el) {
@@ -826,7 +820,6 @@
             });
         });
 
-        /* Validate email as soon as the user leaves the field */
         if (emailEl) {
             emailEl.addEventListener('blur', function () {
                 var val = emailEl.value.trim();
@@ -837,31 +830,16 @@
                 }
                 var domain = (val.split('@')[1] || '').toLowerCase();
                 if (BLOCKED_DOMAINS.indexOf(domain) !== -1) {
-                    setError(emailEl, 'Please use a real email address.');
-                    return;
+                    setError(emailEl, 'Please use a real email address.'); return;
                 }
                 clearError(emailEl);
                 mxCheckFailed = false;
-                mxCheckPending = true;
-                /* Live MX check — same logic as the Worker, runs in browser */
-                fetch('https://cloudflare-dns.com/dns-query?name=' + encodeURIComponent(domain) + '&type=MX', {
-                    headers: { 'Accept': 'application/dns-json' }
-                })
-                .then(function (r) { return r.json(); })
-                .then(function (data) {
-                    var hasRealMx = data.Status === 0 && Array.isArray(data.Answer) &&
-                        data.Answer.some(function (rec) {
-                            return rec.type === 15 &&
-                                !/^\d+\s+(~?\.)$/.test(rec.data || '') &&
-                                !/^\d+\s+localhost\.?$/i.test(rec.data || '');
-                        });
-                    if (!hasRealMx) {
+                checkMx(domain, function (ok) {
+                    if (!ok) {
                         mxCheckFailed = true;
                         setError(emailEl, 'This email domain doesn\'t accept mail. Please use your real work email.');
                     }
-                })
-                .catch(function () { /* fail open — network error, let Worker decide */ })
-                .finally(function () { mxCheckPending = false; });
+                });
             });
         }
 
@@ -877,22 +855,27 @@
             if (emailEl) {
                 var domain = (emailEl.value.trim().split('@')[1] || '').toLowerCase();
                 if (BLOCKED_DOMAINS.indexOf(domain) !== -1) {
-                    setError(emailEl, 'Please use a real email address.');
-                    emailEl.focus();
-                    return;
+                    setError(emailEl, 'Please use a real email address.'); emailEl.focus(); return;
                 }
                 if (mxCheckFailed) {
                     setError(emailEl, 'This email domain doesn\'t accept mail. Please use your real work email.');
-                    emailEl.focus();
-                    return;
+                    emailEl.focus(); return;
                 }
                 if (mxCheckPending) {
                     submitBtn = enquiryForm.querySelector('[type=”submit”]');
-                    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Checking…'; }
-                    var checkInterval = setInterval(function () {
+                    if (submitBtn) {
+                        submitBtn.disabled = true;
+                        submitBtn.innerHTML = '<span class=”btn-spinner”></span>Checking&hellip;';
+                        submitBtn.style.cursor = 'wait';
+                    }
+                    var iv = setInterval(function () {
                         if (!mxCheckPending) {
-                            clearInterval(checkInterval);
-                            if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Send Enquiry →'; }
+                            clearInterval(iv);
+                            if (submitBtn) {
+                                submitBtn.disabled = false;
+                                submitBtn.innerHTML = 'Send Enquiry &#8594;';
+                                submitBtn.style.cursor = '';
+                            }
                             enquiryForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
                         }
                     }, 50);
@@ -900,22 +883,15 @@
                 }
             }
             submitBtn = enquiryForm.querySelector('[type=”submit”]');
-            if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Sending…'; }
-
-            if (tsToken) {
-                var t = tsToken; tsToken = null;
-                doSubmit(t);
-            } else if (tsWidgetId !== null && window.turnstile) {
-                waitingForToken = true;
-                if (!prewarmed) { prewarmed = true; turnstile.execute(tsWidgetId); }
-            } else {
-                doSubmit('');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<span class=”btn-spinner”></span>Sending Enquiry&hellip;';
+                submitBtn.style.cursor = 'wait';
             }
+            doSubmit();
         });
     }
 }());
 </script>
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=initTurnstile&render=explicit" async defer></script>
-
 </body>
 </html>

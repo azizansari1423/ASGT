@@ -2,15 +2,14 @@
  * asgt-enquiry-api — Cloudflare Worker
  *
  * Route: POST /api/submit-enquiry
- *   1. Verifies Cloudflare Turnstile token (invisible CAPTCHA)
- *   2. Validates email syntax and blocks disposable/fake domains
+ *   1. Validates email syntax and blocks disposable/fake domains
+ *   2. Checks MX records via Google DoH to reject bogus email domains
  *   3. Sends formatted RFQ to info@asglobaltrade.in via Brevo REST API
  *      (replyTo set to buyer's email so Rahil can reply directly)
  *   4. Sends branded auto-acknowledgement to buyer's email
  *
  * Required secrets (Workers → Settings → Variables → Add Secret):
- *   BREVO_API_KEY     — Brevo API key (xkeysib-... from your dashboard)
- *   TURNSTILE_SECRET  — Cloudflare Turnstile secret key
+ *   BREVO_API_KEY  — Brevo API key (xkeysib-... from your dashboard)
  *
  * Required route (Cloudflare → your worker → Triggers → Routes → Add Route):
  *   asglobaltrade.in/api/*  →  asgt-enquiry-api
@@ -30,16 +29,6 @@ const BLOCKED_DOMAINS = new Set([
 
 function escHtml(s) {
   return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
-
-async function verifyTurnstile(token, ip, secret) {
-  const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ secret, response: token, remoteip: ip || '' })
-  });
-  const data = await r.json();
-  return data.success === true;
 }
 
 async function sendBrevoEmail(apiKey, to, subject, htmlContent, replyTo) {
@@ -71,12 +60,10 @@ function json(data, status = 200) {
 async function hasMxRecords(domain) {
   try {
     const r = await fetch(
-      `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(domain)}&type=MX`,
-      { headers: { 'Accept': 'application/dns-json' } }
+      `https://dns.google/resolve?name=${encodeURIComponent(domain)}&type=MX`
     );
     const data = await r.json();
     if (data.Status !== 0 || !Array.isArray(data.Answer)) return false;
-    // Exclude null MX records (RFC 7505): exchange is "." or "~." — means domain rejects all mail
     return data.Answer.some(rec =>
       rec.type === 15 &&
       !/^\d+\s+(~?\.)$/.test(rec.data || '') &&
@@ -92,9 +79,9 @@ async function handleSubmitEnquiry(request, env, ctx) {
   try { body = await request.json(); }
   catch { return json({ success: false, error: 'Invalid request' }, 400); }
 
-  const { turnstileToken, email, name } = body;
+  const { email, name } = body;
 
-  if (!turnstileToken || !email || !name)
+  if (!email || !name)
     return json({ success: false, error: 'Missing required fields' }, 400);
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))
@@ -104,12 +91,7 @@ async function handleSubmitEnquiry(request, env, ctx) {
   if (BLOCKED_DOMAINS.has(domain))
     return json({ success: false, error: 'Please use a real work email address' }, 400);
 
-  const ip = request.headers.get('CF-Connecting-IP') || '';
-  const [mxOk, tsOk] = await Promise.all([
-    hasMxRecords(domain),
-    verifyTurnstile(turnstileToken, ip, env.TURNSTILE_SECRET)
-  ]);
-  if (!tsOk) return json({ success: false, error: 'Bot verification failed. Please try again.' }, 403);
+  const mxOk = await hasMxRecords(domain);
   if (!mxOk) return json({ success: false, error: 'This email domain does not accept mail. Please use your real work email.' }, 400);
 
   /* ---- build enquiry table ---- */
@@ -174,10 +156,13 @@ async function handleSubmitEnquiry(request, env, ctx) {
 </body></html>`;
 
   ctx.waitUntil(
-    Promise.all([
+    Promise.allSettled([
       sendBrevoEmail(env.BREVO_API_KEY, TO_EMAIL, 'New Export Enquiry - ASGT India', rfqHtml, email),
       sendBrevoEmail(env.BREVO_API_KEY, email, 'We received your enquiry — ASGT India', ackHtml)
-    ]).catch(err => console.error('Brevo error:', err.message))
+    ]).then(([rfq, ack]) => {
+      if (rfq.status === 'rejected') console.error('RFQ email failed:', rfq.reason?.message);
+      if (ack.status === 'rejected') console.error('Ack email failed:', ack.reason?.message);
+    })
   );
 
   return json({ success: true });
