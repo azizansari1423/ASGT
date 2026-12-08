@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; connect-src 'self' https://api.web3forms.com https://challenges.cloudflare.com https://cloudflare-dns.com; img-src 'self' data:; form-action 'self'; base-uri 'self';">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; connect-src 'self' https://challenges.cloudflare.com; img-src 'self' data:; form-action 'self'; base-uri 'self';">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -372,6 +372,14 @@
             .certs-grid { grid-template-columns: 1fr; }
         }
     </style>
+    <style>
+        .email-otp-wrap{display:flex;gap:.4rem;align-items:flex-start}
+        .email-otp-wrap>input{flex:1 1 auto;min-width:0}
+        #send-otp-btn{flex:0 0 auto;padding:.62rem .95rem;background:#0F2747;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:.82rem;font-weight:600;white-space:nowrap;line-height:1.5;font-family:inherit}
+        #send-otp-btn:hover:not(:disabled){background:#17345c}
+        #send-otp-btn:disabled{opacity:.55;cursor:not-allowed}
+        #otp-input{display:block;width:100%;letter-spacing:.25em;font-size:1.05rem;text-align:center;margin-top:.1rem}
+    </style>
 </head>
 <body>
 
@@ -697,7 +705,15 @@
                 <div class="form-row">
                     <div class="fg">
                         <label for="f-email">Email Address *</label>
-                        <input type="email" id="f-email" name="email" required placeholder="you@company.com" autocomplete="email">
+                        <div class="email-otp-wrap">
+                            <input type="email" id="f-email" name="email" required placeholder="you@company.com" autocomplete="email">
+                            <button type="button" id="send-otp-btn">Send Code</button>
+                        </div>
+                        <div id="otp-row" style="display:none;margin-top:.45rem">
+                            <input type="text" id="otp-input" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Enter 6-digit code" autocomplete="one-time-code">
+                            <span id="otp-status" style="display:none;margin-top:.3rem;font-size:.8rem;line-height:1.4" aria-live="polite"></span>
+                        </div>
+                        <div id="cf-turnstile" style="display:none" aria-hidden="true"></div>
                     </div>
                     <div class="fg">
                         <label for="f-phone">Mobile / WhatsApp <span class="f-opt">(optional)</span></label>
@@ -951,40 +967,117 @@
         return valid;
     }
 
-    /* ---- spam / email quality protection ---- */
+    /* ---- OTP email verification ---- */
     var pageLoadTime = Date.now();
     var BLOCKED_DOMAINS = [
-        'abc.com', 'test.com', 'example.com', 'mailinator.com', 'tempmail.com',
-        'yopmail.com', '10minutemail.com', 'guerrillamail.com', 'trashmail.com',
-        'throwam.com', 'sharklasers.com', 'grr.la', 'spam4.me', 'fake.com',
-        'dispostable.com', 'maildrop.cc', 'spamgourmet.com', 'trashmail.me',
-        'wegwerfmail.de', 'mailnull.com', 'fakemail.fr'
+        'mailinator.com', 'tempmail.com', 'yopmail.com', '10minutemail.com',
+        'guerrillamail.com', 'trashmail.com', 'throwam.com', 'sharklasers.com',
+        'grr.la', 'spam4.me', 'dispostable.com', 'maildrop.cc', 'spamgourmet.com',
+        'trashmail.me', 'wegwerfmail.de', 'mailnull.com', 'fakemail.fr'
     ];
-    function isKeyboardMash(local) {
-        if (local.length < 4) return true;
-        if (/^(.)\1+$/.test(local)) return true;
-        if (!/[aeiou]/i.test(local)) return true;
-        if (/^(qwerty|asdf|zxcv|abcd|1234|test|user|admin|noreply|no-reply|hello|info|xyz|aaa|bbb|ccc|ddd)$/i.test(local)) return true;
-        if (/^(qwer|asd|zxc)/i.test(local)) return true;
-        return false;
-    }
-    function checkMXRecords(domain) {
-        return fetch(
-            'https://cloudflare-dns.com/dns-query?name=' + encodeURIComponent(domain) + '&type=MX',
-            { headers: { 'Accept': 'application/dns-json' } }
-        )
-        .then(function (r) { return r.json(); })
-        .then(function (data) {
-            if (data.Status !== 0) return false;
-            if (!data.Answer || !data.Answer.length) return false;
-            return data.Answer.some(function (a) { return a.type === 15; });
-        })
-        .catch(function () { return true; });
-    }
+    var otpToken = null;
+    var tsWidgetId = null;
 
-    /* clear errors on change */
     var enquiryForm = document.getElementById('enquiry-form');
     if (enquiryForm) {
+        var sendOtpBtn = document.getElementById('send-otp-btn');
+        var otpRow     = document.getElementById('otp-row');
+        var otpInput   = document.getElementById('otp-input');
+        var otpStatus  = document.getElementById('otp-status');
+        var emailEl    = enquiryForm.querySelector('[name="email"]');
+
+        function showOtpStatus(msg, type) {
+            if (!otpStatus) return;
+            otpStatus.textContent = msg;
+            otpStatus.style.color = type === 'error' ? '#c0392b' : '#1a7a4a';
+            otpStatus.style.display = msg ? 'block' : 'none';
+        }
+
+        /* reset OTP state whenever email is edited */
+        if (emailEl) {
+            emailEl.addEventListener('input', function () {
+                if (otpToken) {
+                    otpToken = null;
+                    if (otpRow) { otpRow.style.display = 'none'; }
+                    if (otpInput) { otpInput.value = ''; }
+                    showOtpStatus('', '');
+                    if (sendOtpBtn) { sendOtpBtn.textContent = 'Send Code'; }
+                    if (tsWidgetId !== null && window.turnstile) { turnstile.reset(tsWidgetId); }
+                }
+            });
+        }
+
+        /* Turnstile init — called by ?onload=initTurnstile on the script tag */
+        window.initTurnstile = function () {
+            if (!document.getElementById('cf-turnstile')) return;
+            tsWidgetId = turnstile.render('#cf-turnstile', {
+                sitekey: '0x4AAAAAAGmR--E1I0jrBIQr',
+                callback: function (token) { handleSendOtp(token); },
+                'error-callback': function () {
+                    showOtpStatus('Bot check failed. Please refresh and try again.', 'error');
+                    if (sendOtpBtn) { sendOtpBtn.disabled = false; sendOtpBtn.textContent = 'Send Code'; }
+                },
+                'expired-callback': function () {
+                    if (tsWidgetId !== null && window.turnstile) { turnstile.reset(tsWidgetId); }
+                },
+                execution: 'execute'
+            });
+        };
+
+        if (sendOtpBtn) {
+            sendOtpBtn.addEventListener('click', function () {
+                if (!emailEl) return;
+                var emailVal = emailEl.value.trim();
+                if (!emailVal || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+                    setError(emailEl, 'Please enter a valid email address first.');
+                    emailEl.focus();
+                    return;
+                }
+                var domain = emailVal.split('@')[1].toLowerCase();
+                if (BLOCKED_DOMAINS.indexOf(domain) !== -1) {
+                    setError(emailEl, 'Please use a real email address.');
+                    emailEl.focus();
+                    return;
+                }
+                clearError(emailEl);
+                showOtpStatus('', '');
+                sendOtpBtn.disabled = true;
+                sendOtpBtn.textContent = 'Sending…';
+                if (tsWidgetId !== null && window.turnstile) {
+                    turnstile.execute(tsWidgetId);
+                } else {
+                    showOtpStatus('Please wait a moment and try again.', 'error');
+                    sendOtpBtn.disabled = false;
+                    sendOtpBtn.textContent = 'Send Code';
+                }
+            });
+        }
+
+        function handleSendOtp(turnstileToken) {
+            if (!emailEl) return;
+            var emailVal = emailEl.value.trim();
+            fetch('/api/send-otp', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: emailVal, turnstileToken: turnstileToken })
+            })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if (!data.success) throw new Error(data.error || 'Failed to send code');
+                otpToken = data.token;
+                if (otpRow) { otpRow.style.display = 'block'; }
+                showOtpStatus('Code sent to ' + emailVal + '. Check your inbox (and spam folder).', 'info');
+                if (otpInput) { otpInput.focus(); }
+                if (sendOtpBtn) { sendOtpBtn.textContent = 'Resend Code'; sendOtpBtn.disabled = false; }
+                if (tsWidgetId !== null && window.turnstile) { turnstile.reset(tsWidgetId); }
+            })
+            .catch(function (err) {
+                showOtpStatus((err && err.message) || 'Failed to send code. Please try again.', 'error');
+                if (sendOtpBtn) { sendOtpBtn.textContent = 'Send Code'; sendOtpBtn.disabled = false; }
+                if (tsWidgetId !== null && window.turnstile) { turnstile.reset(tsWidgetId); }
+            });
+        }
+
         enquiryForm.querySelectorAll('input, textarea').forEach(function (el) {
             el.addEventListener('input', function () { clearError(el); });
         });
@@ -994,71 +1087,77 @@
 
             var honey = enquiryForm.querySelector('[name="_honey"]');
             if (honey && honey.value.trim()) return;
-
             if (Date.now() - pageLoadTime < 3000) return;
 
-            if (!validateEnquiryForm(enquiryForm)) {
-                var firstErr = enquiryForm.querySelector('.field-error');
-                if (firstErr) firstErr.focus();
+            if (!otpToken) {
+                if (emailEl) {
+                    setError(emailEl, 'Please verify your email — click “Send Code” first.');
+                    emailEl.focus();
+                }
                 return;
             }
 
-            var emailEl = enquiryForm.querySelector('[name="email"]');
-            var emailVal = emailEl.value.trim();
-            var atParts = emailVal.split('@');
-            var localPart = (atParts[0] || '').toLowerCase();
-            var domain = (atParts[1] || '').toLowerCase();
+            var otpVal = otpInput ? otpInput.value.trim() : '';
+            if (!/^\d{6}$/.test(otpVal)) {
+                showOtpStatus('Please enter the 6-digit code sent to your email.', 'error');
+                if (otpInput) { otpInput.focus(); }
+                return;
+            }
 
-            if (BLOCKED_DOMAINS.indexOf(domain) !== -1 || isKeyboardMash(localPart)) {
-                setError(emailEl, 'Please use a real work email address.');
-                emailEl.focus();
+            if (!validateEnquiryForm(enquiryForm)) {
+                var firstErr = enquiryForm.querySelector('.field-error');
+                if (firstErr) { firstErr.focus(); }
                 return;
             }
 
             var submitBtn = enquiryForm.querySelector('[type="submit"]');
-            if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Verifying...'; }
+            if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Submitting…'; }
 
-            checkMXRecords(domain).then(function (valid) {
-                if (!valid) {
-                    setError(emailEl, 'This email domain cannot receive emails. Please enter a valid work email.');
-                    emailEl.focus();
-                    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Send Enquiry →'; }
-                    return;
-                }
-                if (submitBtn) { submitBtn.textContent = 'Sending…'; }
-                var fd = new FormData(enquiryForm);
-                var payload = { access_key: 'c8766ee9-59f9-4086-b0e4-492aeff3347b', subject: 'New Export Enquiry - ASGT India', replyto: emailVal };
-                fd.forEach(function (v, k) { if (k !== '_honey') { payload[k] = v; } });
-                fetch('https://api.web3forms.com/submit', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                    body: JSON.stringify(payload)
-                })
-                .then(function (r) { return r.json(); })
-                .then(function (data) {
-                    if (!data.success) throw new Error('rejected');
-                    enquiryForm.reset();
-                    showModal();
-                })
-                .catch(function () {
+            var fd = new FormData(enquiryForm);
+            var payload = { token: otpToken, otp: otpVal };
+            fd.forEach(function (v, k) { if (k !== '_honey') { payload[k] = v; } });
+
+            fetch('/api/submit-enquiry', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if (!data.success) throw new Error(data.error || 'Submission failed');
+                enquiryForm.reset();
+                if (otpRow) { otpRow.style.display = 'none'; }
+                otpToken = null;
+                showOtpStatus('', '');
+                showModal();
+            })
+            .catch(function (err) {
+                var msg = (err && err.message) || '';
+                if (msg === 'Incorrect verification code') {
+                    showOtpStatus('Incorrect code — please check your email and try again.', 'error');
+                    if (otpInput) { otpInput.focus(); }
+                } else if (msg === 'Verification code expired') {
+                    showOtpStatus('Code expired — click “Resend Code” for a new one.', 'error');
+                } else {
                     var errBox = enquiryForm.querySelector('.form-send-error');
                     if (!errBox) {
                         errBox = document.createElement('p');
                         errBox.className = 'form-send-error';
                         errBox.style.cssText = 'color:#c0392b;font-size:.9rem;margin:.75rem 0 0;';
                         errBox.setAttribute('role', 'alert');
-                        submitBtn.parentNode.insertBefore(errBox, submitBtn.nextSibling);
+                        if (submitBtn) { submitBtn.parentNode.insertBefore(errBox, submitBtn.nextSibling); }
                     }
-                    errBox.innerHTML = 'Submission failed — our email service is temporarily unavailable. Please try again in a few minutes, or reach us on <a href="https://wa.me/919142515515" target="_blank" rel="noopener">WhatsApp +91 91425 15515</a>.';
-                })
-                .finally(function () {
-                    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Send Enquiry →'; }
-                });
+                    errBox.innerHTML = 'Submission failed — please try again or reach us on <a href="https://wa.me/919142515515" target="_blank" rel="noopener">WhatsApp +91 91425 15515</a>.';
+                }
+            })
+            .finally(function () {
+                if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Send Enquiry →'; }
             });
         });
     }
 }());
 </script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=initTurnstile&render=explicit" async defer></script>
 
 </body>
 </html>
