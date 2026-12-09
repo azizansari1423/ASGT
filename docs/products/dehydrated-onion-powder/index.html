@@ -488,45 +488,13 @@
                         <input type="email" id="p-email" name="email" required placeholder="you@company.com" autocomplete="email">
                     </div>
                     <div class="fg">
-                        <label for="p-country">Country</label>
-                        <input type="text" id="p-country" name="country" placeholder="Your country" autocomplete="country-name">
-                    </div>
-                </div>
-                <div class="form-row">
-                    <div class="fg">
-                        <label for="p-transport">Transport Mode</label>
-                        <select id="p-transport" name="transport_mode">
-                            <option value="">Select or leave flexible</option>
-                            <option value="Sea Freight">Sea Freight (standard for commercial orders)</option>
-                            <option value="Air Freight">Air Freight (samples / urgent small qty)</option>
-                            <option value="Flexible">No preference - advise best option</option>
-                        </select>
-                    </div>
-                    <div class="fg">
-                        <label for="p-qty">Quantity Required</label>
-                        <input type="text" id="p-qty" name="quantity" placeholder="e.g. 5 MT, 10 MT, 50 kg sample">
-                    </div>
-                </div>
-                <div class="form-row">
-                    <div class="fg">
-                        <label for="p-port">Destination Port / Airport</label>
-                        <input type="text" id="p-port" name="destination_port" list="asgt-port-list" placeholder="Type to search or enter port name" autocomplete="off">
-                    </div>
-                    <div class="fg">
-                        <label for="p-mesh">Mesh Size Required</label>
-                        <select id="p-mesh" name="mesh_size">
-                            <option value="">Select mesh size</option>
-                            <option value="80-100 mesh (standard)">80&ndash;100 mesh (standard)</option>
-                            <option value="40 mesh">40 mesh</option>
-                            <option value="60 mesh">60 mesh</option>
-                            <option value="100 mesh fine">100 mesh fine</option>
-                            <option value="Custom">Custom - specify in notes</option>
-                        </select>
+                        <label for="p-phone">Mobile / WhatsApp <span class="f-opt">(optional)</span></label>
+                        <input type="tel" id="p-phone" name="phone" placeholder="e.g. +60 12 345 6789" autocomplete="tel">
                     </div>
                 </div>
                 <div class="fg">
-                    <label for="p-msg">Additional Requirements</label>
-                    <textarea id="p-msg" name="message" placeholder="Packing requirements, certifications needed, target price, or any other details&hellip;"></textarea>
+                    <label for="p-msg">Your requirement <span class="f-opt">(optional)</span></label>
+                    <textarea id="p-msg" name="message" placeholder="Quantity, destination port, packing, certifications needed, target price&hellip;"></textarea>
                 </div>
                 <button type="submit" class="form-submit">Send Enquiry &#8594;</button>
                 <p class="form-note">&#128274; Your information is used solely for responding to your inquiry.</p>
@@ -696,6 +664,7 @@
         var nameEl    = form.querySelector('#p-name');
         var companyEl = form.querySelector('#p-company');
         var emailEl   = form.querySelector('#p-email');
+        var phoneEl   = form.querySelector('#p-phone');
 
         /* name: at least 3 chars */
         if (!nameEl.value.trim() || nameEl.value.trim().length < 3) {
@@ -716,6 +685,15 @@
             setError(emailEl, 'Please enter a valid email address (e.g. you@company.com).');
             valid = false;
         } else { clearError(emailEl); }
+
+        /* phone: if filled, must contain at least 7 digits */
+        if (phoneEl && phoneEl.value.trim()) {
+            var digits = phoneEl.value.replace(/\D/g, '');
+            if (digits.length < 7) {
+                setError(phoneEl, 'Enter a valid phone number with country code (e.g. +62 812 3456 7890).');
+                valid = false;
+            } else { clearError(phoneEl); }
+        } else if (phoneEl) { clearError(phoneEl); }
 
         return valid;
     }
@@ -767,13 +745,17 @@
             })
             .catch(function (err) {
                 var msg = (err && err.message) || 'Submission failed';
-                if (msg.toLowerCase().indexOf('email') !== -1) {
-                    if (emailEl) { setError(emailEl, msg); emailEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); emailEl.focus(); }
-                } else {
-                    var errBox = getOrCreateErrBox();
-                    if (errBox) {
-                        errBox.innerHTML = msg + '. Please try again or reach us on <a href=”https://wa.me/919142515515” target=”_blank” rel=”noopener”>WhatsApp +91 91425 15515</a>.';
-                    }
+                var isEmailErr = /email|domain/i.test(msg);
+                if (isEmailErr && emailEl) {
+                    setError(emailEl, msg);
+                    emailEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    emailEl.focus();
+                }
+                var errBox = getOrCreateErrBox();
+                if (errBox) {
+                    errBox.innerHTML = isEmailErr
+                        ? '&#9650; Email address issue &mdash; please correct the field above.'
+                        : msg + '. Please try again or reach us on <a href=”https://wa.me/919142515515” target=”_blank” rel=”noopener”>WhatsApp +91 91425 15515</a>.';
                 }
             })
             .finally(function () {

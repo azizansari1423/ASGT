@@ -712,48 +712,9 @@
                         <input type="tel" id="f-phone" name="phone" placeholder="e.g. +60 12 345 6789" autocomplete="tel">
                     </div>
                 </div>
-                <div class="form-row">
-                    <div class="fg">
-                        <label for="f-country">Country</label>
-                        <input type="text" id="f-country" name="country" placeholder="Your country" autocomplete="country-name">
-                    </div>
-                    <div class="fg">
-                        <label for="f-transport">Transport Mode</label>
-                        <select id="f-transport" name="transport_mode">
-                            <option value="">Select or leave flexible</option>
-                            <option value="Sea Freight">Sea Freight (standard for commercial orders)</option>
-                            <option value="Air Freight">Air Freight (samples / urgent small qty)</option>
-                            <option value="Flexible">No preference - advise best option</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="form-row">
-                    <div class="fg">
-                        <label for="f-qty">Quantity Required</label>
-                        <input type="text" id="f-qty" name="quantity" placeholder="e.g. 5 MT, 10 MT, 50 kg sample">
-                    </div>
-                    <div class="fg">
-                        <label for="f-port">Destination Port / Airport</label>
-                        <input type="text" id="f-port" name="destination_port" list="asgt-port-list" placeholder="Type to search or enter port name" autocomplete="off">
-                    </div>
-                </div>
-                <div class="form-row">
-                    <div class="fg">
-                        <label for="f-mesh">Mesh Size Preference</label>
-                        <input type="text" id="f-mesh" name="mesh_size" placeholder="e.g. 80 mesh, 100 mesh">
-                    </div>
-                    <div class="fg">
-                        <label for="f-inco">Preferred Incoterm</label>
-                        <input type="text" id="f-inco" name="incoterm" placeholder="e.g. FOB, CIF, CFR, EXW (air)">
-                    </div>
-                </div>
                 <div class="fg">
-                    <label for="f-certs">Certifications / Documents Required</label>
-                    <input type="text" id="f-certs" name="certifications" placeholder="e.g. Halal, Allergen Declaration, COA">
-                </div>
-                <div class="fg">
-                    <label for="f-msg">Additional Notes</label>
-                    <textarea id="f-msg" name="message" placeholder="Packing requirements, grade, target price, or any other details&hellip;"></textarea>
+                    <label for="f-msg">Your requirement <span class="f-opt">(optional)</span></label>
+                    <textarea id="f-msg" name="message" placeholder="Quantity, destination port, packing, certifications needed, target price&hellip;"></textarea>
                 </div>
                 <button type="submit" class="form-submit">Send Enquiry &#8594;</button>
                 <p class="form-note">&#128274; Your information is used solely for responding to your inquiry.</p>
@@ -1006,13 +967,17 @@
             })
             .catch(function (err) {
                 var msg = (err && err.message) || 'Submission failed';
-                if (msg.toLowerCase().indexOf('email') !== -1) {
-                    if (emailEl) { setError(emailEl, msg); emailEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); emailEl.focus(); }
-                } else {
-                    var errBox = getOrCreateErrBox();
-                    if (errBox) {
-                        errBox.innerHTML = msg + '. Please try again or reach us on <a href=”https://wa.me/919142515515” target=”_blank” rel=”noopener”>WhatsApp +91 91425 15515</a>.';
-                    }
+                var isEmailErr = /email|domain/i.test(msg);
+                if (isEmailErr && emailEl) {
+                    setError(emailEl, msg);
+                    emailEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    emailEl.focus();
+                }
+                var errBox = getOrCreateErrBox();
+                if (errBox) {
+                    errBox.innerHTML = isEmailErr
+                        ? '&#9650; Email address issue &mdash; please correct the field above.'
+                        : msg + '. Please try again or reach us on <a href=”https://wa.me/919142515515” target=”_blank” rel=”noopener”>WhatsApp +91 91425 15515</a>.';
                 }
             })
             .finally(function () {
